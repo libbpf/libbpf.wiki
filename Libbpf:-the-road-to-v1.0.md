@@ -203,51 +203,37 @@ int bpf_prog_load(enum bpf_prog_type type, const char *name,
 
 - [#286](https://github.com/libbpf/libbpf/issues/286) `bpf_prog_test_run_xattr()` and `bpf_prog_test_run()` will be deprecated in favor of already existing `bpf_prog_test_run_opts()`.
 
-- [#287](https://github.com/libbpf/libbpf/issues/287) `bpf_prog_query()`, `bpf_load_btf()` and `bpf_task_fd_query()` will stay the same. They are rarely used and don’t suffer from constant expansion of API. I can be persuaded otherwise, though.
+- `bpf_prog_query()`, `bpf_load_btf()` and `bpf_task_fd_query()` will stay the same. They are rarely used and don’t suffer from constant expansion of API. I can be persuaded otherwise, though.
 
 ### libbpf.h high-level APIs
 
-bpf_object__open(), bpf_object__open_buffer(), bpf_object__open_xattr() – deprecated in favor of bpf_object__open_file() and bpf_object__open_mem().
+- [#287](https://github.com/libbpf/libbpf/issues/287) `bpf_object__open()`, `bpf_object__open_buffer()`, `bpf_object__open_xattr()` – deprecated in favor of `bpf_object__open_file()` and `bpf_object__open_mem()`.
 
+- [#288](https://github.com/libbpf/libbpf/issues/288) Remove few options from struct bpf_object_open_opts:
+  - `relaxed_core_relocs` weren’t honored for a long time now, remove it;
+  - remove `attach_prog_fd`, it only works for a case of `bpf_object` containing a single BPF program or if all BPF programs are attached to the same target. Neither is a typical situation, so this option just leads to more confusion. Use `bpf_program__set_attach_target()` on individual bpf_program after bpf_object is open.
 
-Remove few options from struct bpf_object_open_opts:
-relaxed_core_relocs weren’t honored for a long time now, remove it;
-remove attach_prog_fd, it only works for a case of bpf_object containing a single BPF program or if all BPF programs are attached to the same target. Neither is a typical situation, so this option just leads to more confusion. Use bpf_program__set_attach_target() on individual bpf_program after bpf_object is open.
+- [#289](https://github.com/libbpf/libbpf/issues/289) Deprecate `bpf_object__load_xattr()`. `bpf_object__load()` is enough. Anything else could be provided in open opts or set through setter APIs before the load.
 
-Deprecate bpf_object__load_xattr(). bpf_object__load() is enough. Anything else could be provided in open opts or set through setter APIs before the load.
+- [#290](https://github.com/libbpf/libbpf/issues/290) Deprecate `bpf_object__unload()`. BPF objects are not re-loadable after unload. Use `bpf_object__close()` to unload and free up resources in one operation.
 
+- [#291](https://github.com/libbpf/libbpf/issues/291) For completeness, add `bpf_object__set_name()`, to match `bpf_object__name()` getter.
 
-Deprecate bpf_object__unload(). BPF objects are not re-loadable after unload. Use bpf_object__close() to unload and free up resources in one operation.
+- [#292](https://github.com/libbpf/libbpf/issues/292) Deprecate `bpf_object__find_program_by_title()` as an API. Searching by title (i.e., section name) is ambiguous with multiple BPF programs per section. Use `bpf_object__for_each_program()` macro to loop over all BPF programs and compare using `bpf_program__section_name()`.
 
+- [#293](https://github.com/libbpf/libbpf/issues/293) Deprecate `bpf_object__next()` API and `bpf_object__for_each_safe()` macro. There is little utility to it, but it’s not thread-safe. Any application that needs to iterate over all its bpf_objects can keep track of them on their own easily.
 
-For completeness, add bpf_object__set_name(), to match bpf_object__name() getter.
+- [#294](https://github.com/libbpf/libbpf/issues/294) Deprecate `bpf_object__set_priv()`/`bpf_object__priv()`, `bpf_program__set_priv()`/`bpf_program__priv()` and `bpf_map__set_priv()`/`bpf_map__priv()`. libbpf entities are not arbitrary containers for user’s private data. In cases where users should provide callbacks, they will be able to provide their own context at the time of callback registration.
 
+- [#295](https://github.com/libbpf/libbpf/issues/295) `libbpf_find_vmlinux_btf_id()` supports only vmlinux BTF, but no kernel module support. Should we add another API that would search for types across kernel modules and return kernel module BTF FD, in addition to BTF type ID? Probably, but that could be done later. So, bottom line, just leave this API be for now.
 
-Deprecate bpf_object__find_program_by_title() as an API. Searching by title (i.e., section name) is ambiguous with multiple BPF programs per section. Use bpf_object__for_each_program() macro to loop over all BPF programs and compare using bpf_program__section_name().
+- [#296](https://github.com/libbpf/libbpf/issues/296) `bpf_program__next()` and `bpf_program__prev()` are confusingly named. They are really “methods” of bpf_object, so should be called `bpf_object__next_program()` and `bpf_object__prev_program()`. Luckily, they are mostly used through `bpf_object__for_each_program()` macro, so deprecate confusingly named APIs and update the macro to use new ones. `bpf_map__next()` and `bpf_map__prev()` suffer from the same problem. Deal with them similarly.
 
+- [#297](https://github.com/libbpf/libbpf/issues/297) Deprecate `bpf_program__title()` in favor of `bpf_program__section_name()`. “Title” term is confusing and unconventional, it’s `SEC()` in code and “section name” everywhere else.
 
-Deprecate bpf_object__next() API and bpf_object__for_each_safe() macro. There is little utility to it, but it’s not thread-safe. Any application that needs to iterate over all its bpf_objects can keep track of them on their own easily.
+- [#298](https://github.com/libbpf/libbpf/issues/298) `bpf_program__size()` is mildly confusing, though not broken by any means. Add `bpf_program__insn_cnt()` and `bpf_program__insns()` getters to get access to finalized BPF assembly of each BPF program. This will help with some cases where deprecated `bpf_program__set_prep()` might have been used, see below.
 
-
-Deprecate bpf_object__set_priv()/bpf_object__priv(), bpf_program__set_priv()/bpf_program__priv() and bpf_map__set_priv()/bpf_map__priv(). libbpf entities are not arbitrary containers for user’s private data. In cases where users should provide callbacks, they will be able to provide their own context at the time of callback registration.
-
-
-libbpf_find_vmlinux_btf_id() supports only vmlinux BTF, but no kernel module support. Should we add another API that would search for types across kernel modules and return kernel module BTF FD, in addition to BTF type ID? Probably, but that could be done later. So, bottom line, just leave this API be for now.
-
-
-bpf_program__next() and bpf_program__prev() are confusingly named. They are really “methods” of bpf_object, so should be called bpf_object__next_program() and bpf_object__prev_program(). Luckily, they are mostly used through bpf_object__for_each_program() macro, so deprecate confusingly named APIs and update the macro to use new ones.
-
-
-bpf_map__next() and bpf_map__prev() suffer from the same problem. Deal with them similarly.
-
-
-Deprecate bpf_program__title() in favor of bpf_program__section_name(). “Title” term is confusing and unconventional, it’s SEC() in code and “section name” everywhere else.
-
-
-bpf_program__size() is mildly confusing, though not broken by any means. Add bpf_program__insn_cnt() and bpf_program__insns() getters to get access to finalized BPF assembly of each BPF program. This will help with some cases where deprecated bpf_program__set_prep() might have been used, see below.
-
-
-bpf_program__set_prep() is an obscure, less-known API which adds unnecessary complexity to the public API and internal implementation. Deprecate it. For cases when someone do still want to adjust and/or clone BPF programs, it could be achieved by using new bpf_program__insns() and bpf_program__insn_cnt() APIs to get raw (but libbpf processed for CO-RE, bpf-to-bpf calls, map relocations, etc) BPF instructions and proceed with low-level bpf_prog_load() API.
+- [#299](https://github.com/libbpf/libbpf/issues/299) `bpf_program__set_prep()` is an obscure, less-known API which adds unnecessary complexity to the public API and internal implementation. Deprecate it. For cases when someone do still want to adjust and/or clone BPF programs, it could be achieved by using new `bpf_program__insns()` and `bpf_program__insn_cnt()` APIs to get raw (but libbpf-processed for CO-RE, bpf-to-bpf calls, map relocations, etc) BPF instructions and proceed with low-level `bpf_prog_load()` API.
 
 
 Deprecate bpf_program__pin_instance(), bpf_program__unpin_instance() and bpf_program__nth_fd(). With no bpf_program__set_prep(), there is no concept of multiple bpf_program instances.
