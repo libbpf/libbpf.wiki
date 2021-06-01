@@ -1,4 +1,4 @@
-# Libbpf 1.0 migration guide
+# Overview
 
 Libbpf is moving towards v1.0 release. [This document](https://docs.google.com/document/d/1UyjTZuPFWiPFyKk1tV5an11_iaRuec6U-ZESZ54nNTY) contains a list of planned breaking changes and API deprecations planned for v1.0 release. This page contains a short guide-lines on making sure applications using libbpf can migrate smoothly with least amount of effort and no unintended breakage. Most API deprecations and other behavior changes should have a corresponding short section on this page listing the recommended new API(s) and conventions, compared to pre-1.0 API.
 
