@@ -235,61 +235,51 @@ int bpf_prog_load(enum bpf_prog_type type, const char *name,
 
 - [#299](https://github.com/libbpf/libbpf/issues/299) `bpf_program__set_prep()` is an obscure, less-known API which adds unnecessary complexity to the public API and internal implementation. Deprecate it. For cases when someone do still want to adjust and/or clone BPF programs, it could be achieved by using new `bpf_program__insns()` and `bpf_program__insn_cnt()` APIs to get raw (but libbpf-processed for CO-RE, bpf-to-bpf calls, map relocations, etc) BPF instructions and proceed with low-level `bpf_prog_load()` API.
 
+- [#300](https://github.com/libbpf/libbpf/issues/300) Deprecate `bpf_program__pin_instance()`, `bpf_program__unpin_instance()` and `bpf_program__nth_fd()`. With no `bpf_program__set_prep()`, there is no concept of multiple bpf_program instances.
 
-Deprecate bpf_program__pin_instance(), bpf_program__unpin_instance() and bpf_program__nth_fd(). With no bpf_program__set_prep(), there is no concept of multiple bpf_program instances.
+- [#301](https://github.com/libbpf/libbpf/issues/301) Deprecate `bpf_program__load()`. In general, it’s impossible for libbpf to load an individual BPF program in isolation. libbpf fully embraced the concept of bpf_object as a collection of related bpf_programs and bpf_maps (and global variables, kconfig, ksym, etc). So this API is just confusing and impossible to support properly.
 
+- [#302](https://github.com/libbpf/libbpf/issues/302) Remove `bpf_object__find_map_by_offset()`. API created with simplistic assumptions about BPF map definitions. It hasn’t worked for a while, so just remove it finally.
 
-Deprecate bpf_program__load(). In general, it’s impossible for libbpf to load an individual BPF program in isolation. libbpf fully embraced the concept of bpf_object as a collection of related bpf_programs and bpf_maps (and global variables, kconfig, ksym, etc). So this API is just confusing and impossible to support properly.
+- [#303](https://github.com/libbpf/libbpf/issues/303) Remove `bpf_map__for_each()` macro in favor of better named `bpf_object__for_each_map()`.
 
+- [#304](https://github.com/libbpf/libbpf/issues/304) Discourage `bpf_map__resize()`, which is an alias to more clearly named `bpf_map__set_max_entries()`.
 
-Deprecate bpf_object__find_map_by_offset(). API created with simplistic assumptions about BPF map definitions. It hasn’t worked for a while, so just remove it finally.
+- [#305](https://github.com/libbpf/libbpf/issues/305) Discourage `bpf_map__def()`. It is rarely used and non-extensible. Provide individual getter APIs to compensate (if we are still missing some of them).
 
+- [#306](https://github.com/libbpf/libbpf/issues/306) Deprecate `bpf_map__is_offload_neutral()`. It’s most probably broken already. PERF_EVENT_ARRAY isn’t the only map that’s not suitable for hardware offloading. Unlikely anyone is using this and it is a maintenance burden, if we were to make it correct.
 
-Remove bpf_map__for_each() macro in favor of better named bpf_object__for_each_map().
+- [#307](https://github.com/libbpf/libbpf/issues/307) Discourage bpf_map__get_pin_path() and use consistent naming for getter, bpf_map__pin_path().
 
+- [#308](https://github.com/libbpf/libbpf/issues/308) Deprecate `bpf_prog_load()` and `bpf_prog_load_xattr()` in favor of `bpf_object__open_{mem, file}()` and `bpf_object__load()` combo.
 
-Discourage bpf_map__resize(), which is an alias to more clearly named bpf_map__set_max_entries().
+- [#309](https://github.com/libbpf/libbpf/issues/309) `bpf_set_link_xdp_fd()` / `bpf_set_link_xdp_fd_opts()` / `bpf_get_link_xdp_id()` / `bpf_get_link_xdp_info()` don’t follow libbpf naming guidelines. They are akin to object-less libbpf helpers, so should be called with `libbpf_` prefix. They also have a distinct low-level feel. So:
+  - Discourage them (move them to libbpf_legacy.h);
+  - Introduce OPTS-based `libbpf_xdp_set_prog_fd()` and `libbpf_xdp_get_info()` or something along those lines. I hope XDP-using users can make good suggestions here. And probably move them to bpf.h.
 
+- [#310](https://github.com/libbpf/libbpf/issues/310) `bpf_perf_event_read_simple()` is a low-level and dangerous API that could be used to implement custom perf buffer consumption, but is hard to actually use correctly. Deprecate it. There is no reason to use it with `perf_buffer__poll()` and `perf_buffer__consume()` APIs available. If anyone really needs custom perf buffer consumption, re-implementing `bpf_perf_event_read_simple()` shouldn’t be a problem (for them) at that point.
 
-Discourage bpf_map__def(). It is rarely used and non-extensible. Provide individual getter APIs to compensate (if we are still missing some of them).
+- [#311](https://github.com/libbpf/libbpf/issues/311) `perf_buffer` options are not OPTS-based. Also perf_buffer constructor APIs (`perf_buffer__new()` and `perf_buffer__new_raw()`) could use a bit better design. But `perf_buffer__new()` is a very popular API used in many programs, so deprecating it will cause almost universal code churn. We also didn’t have a need to extend any of the opts yet (in more than 18 months now), so most practical approach would be to leave them as is. But if we were to change those APIs, I’d switch `perf_buffer_opts` and `perf_buffer_raw_opts` into OPTS-based ones and made constructor APIs look like this:
 
-
-Deprecate bpf_map__is_offload_neutral(). It’s most probably broken already. PERF_EVENT_ARRAY isn’t the only map that’s not suitable for hardware offloading. Unlikely anyone is using this and it is a maintenance burden, if we were to make it correct.
-
-
-Discourage bpf_map__get_pin_path() and use consistent naming for getter, bpf_map__pin_path().
-
-
-Deprecate bpf_prog_load() and bpf_prog_load_xattr() in favor of bpf_object__open_{mem, file}() and bpf_object__load() combo.
-
-
-bpf_set_link_xdp_fd() / bpf_set_link_xdp_fd_opts() / bpf_get_link_xdp_id() / bpf_get_link_xdp_info() don’t follow libbpf naming guidelines. They are akin to object-less libbpf helpers, so should be called with libbpf_ prefix. They also have a distinct low-level feel. So:
-
-
-Discourage them (move them to libbpf_legacy.h);
-Introduce OPTS-based libbpf_xdp_set_prog_fd() and libbpf_xdp_get_info() or something along those lines. I hope XDP-using users can make good suggestions here. And probably move them to bpf.h.
-bpf_perf_event_read_simple() is a low-level and dangerous API that could be used to implement custom perf buffer consumption, but is hard to actually use correctly. Deprecate it. There is no reason to use it with perf_buffer__poll() and perf_buffer__consume() APIs available. If anyone really needs custom perf buffer consumption, re-implementing bpf_perf_event_read_simple() shouldn’t be a problem (for them) at that point.
-
-
-perf_buffer options are not OPTS-based. Also perf_buffer constructor APIs (perf_buffer__new() and perf_buffer__new_raw()) could use a bit better design. But perf_buffer__new() is a very popular API used in many programs, so deprecating it will cause almost universal code churn. We also didn’t have a need to extend any of the opts yet (in more than 18 months now), so most practical approach would be to leave them as is.
-But if we were to change those APIs, I’d switch perf_buffer_opts and perf_buffer_raw_opts into OPTS-based ones and made constructor APIs look like this:
+```c
 struct perf_buffer *
 perf_buffer__new(int map_fd, size_t page_cnt,
-             perf_buffer_sample_fn sample_cb,
-             perf_buffer_lost_fn lost_cb,
-             const struct perf_buffer_opts *opts);
+                 perf_buffer_sample_fn sample_cb,
+                 perf_buffer_lost_fn lost_cb,
+                 const struct perf_buffer_opts *opts);
 
 struct perf_buffer *
 perf_buffer__new_raw(int map_fd, size_t page_cnt,
                      struct perf_event_attr *attr,
                      perf_buffer_event_fn event_cb,
                      const struct struct perf_buffer_raw_opts *opts);
+```c
 
 But it doesn’t seem worthwhile as it doesn’t buy as much. But I’d love to see strong opinions on this.
-I never had to use bpf_probe_prog_type() / bpf_probe_map_type() / bpf_probe_helper() / bpf_probe_large_insn_limit() in practice, but they don’t seem to cause much maintenance issues. So I’m inclined to leave them as is, unless someone objects strongly.
 
+- [#312](https://github.com/libbpf/libbpf/issues/312) I never had to use `bpf_probe_prog_type()` / `bpf_probe_map_type()` / `bpf_probe_helper()` / `bpf_probe_large_insn_limit()` in practice, but they don’t seem to cause much maintenance issues. So I’m inclined to leave them as is, unless someone objects strongly. But we need to have a wider discussion about libbpf's convenience probing APIs. There is a niche demand for various xxx-to-string conversion APIs (e.g., to convert bpf_prog_type to string representation), so we should make a decision whether it's libbpf's first-class citizens and make appropriate implementations high-quality and complete.
 
-bpf_prog_info_linear-related APIs. They completely fail libbpf naming guidelines (they use bpf_program__ prefix, but they don’t operate on bpf_program objects). bpf_program__get_prog_info_linear() doesn’t even declare that it is expecting enum bpf_prog_info_array and just goes with generic __u64. They seem to be only used in perf and bpftool, so updating all users seems doable. At the very least, I’d fix the naming to be libbpf_ prefixed. But I need input from Song, Arnaldo and others here.
+- [#313](https://github.com/libbpf/libbpf/issues/313) `bpf_prog_info_linear`-related APIs. They completely fail libbpf naming guidelines (they use `bpf_program__` prefix, but they don’t operate on bpf_program objects). `bpf_program__get_prog_info_linear()` doesn’t even declare that it is expecting enum bpf_prog_info_array and just goes with generic __u64. They seem to be only used in perf and bpftool, so updating all users seems doable. At the very least, I’d fix the naming to be `libbpf_` prefixed. But I need input from Song, Arnaldo and others here.
 
 
 
