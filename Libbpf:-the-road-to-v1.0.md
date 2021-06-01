@@ -138,43 +138,43 @@ So the proposal is to do away with this truncated prefix and settle on obvious �
 
 ### btf.h APIs
 
-> Status: [issue #276](https://github.com/libbpf/libbpf/issues/276)
+> Status: 
 
 Starting from the smaller and simpler set of APIs, let’s look at BTF-related APIs and what we want to do with them.
-btf__finalize_data() will be deprecated. It is used only for internal libbpf needs. Shouldn’t have been exposed, probably. Unlikely anyone is even relying on it.
 
+  - [#276](https://github.com/libbpf/libbpf/issues/276) `btf__finalize_data() will be deprecated. It is used only for internal libbpf needs. Shouldn’t have been exposed, probably. Unlikely anyone is even relying on it.
 
-The following APIs are only used internally or by BCC. We’ll adapt BCC to not rely on these APIs and deprecate them.
+  - [#277](https://github.com/libbpf/libbpf/issues/277) The following APIs are only used internally or by BCC. We’ll adapt BCC to not rely on these APIs and deprecate them.
+    - **btf__get_map_kv_tids()** doesn’t make any sense now that BPF_ANNOTATE_KV_PAIR() is not supported;
+    - **btf_ext__reloc_func_info()** is already marked deprecated and is not compatible with libbpf’s support for multiple BPF programs per section;
+    - **btf_ext__reloc_line_info()** is in the similar boat;
+    - **btf_ext__func_info_rec_size()** is just a specialized “extractor” of record size for specific types of .BTF.ext sections. Anyone iterating and handling .BTF.ext on their own will be able to implement this trivially;
+    - **btf_ext__line_info_rec_size()**, same as above.
 
+  - [#278](https://github.com/libbpf/libbpf/issues/278) `btf__load()` and `btf__get_from_id()` are used to “upload” and “download” BTF into/from the kernel. I propose to deprecate these two naming variants and introduce two new ones, reflecting their relationship to the kernel. E.g., `btf__load_into_kernel()` and `btf__load_from_kernel()` (or `btf__load_from_kernel_by_id()`) would be less confusing. Given they are not used that frequently, longer names don’t seem to pose a problem for usability.
 
-btf__get_map_kv_tids() doesn’t make any sense now that BPF_ANNOTATE_KV_PAIR() is not supported;
-btf_ext__reloc_func_info() is already marked deprecated and is not compatible with libbpf’s support for multiple BPF programs per section;
-btf_ext__reloc_line_info() is in the similar boat;
-btf_ext__func_info_rec_size() is just a specialized “extractor” of record size for specific types of .BTF.ext sections. Anyone iterating and handling .BTF.ext on their own will be able to implement this trivially;
-btf_ext__line_info_rec_size(), same as above.
-btf__load() and btf__get_from_id() are used to “upload” and “download” BTF into/from the kernel. I propose to deprecate these two naming variants and introduce two new ones, reflecting their relationship to the kernel. E.g., btf__load_into_kernel() and btf__load_from_kernel() (or btf__load_from_kernel_by_id()) would be less confusing. Given they are not used that frequently, longer names don’t seem to pose a problem for usability.
+  - [#279](https://github.com/libbpf/libbpf/issues/279) **btf__get_nr_types()** and **btf__get_raw_data()** don’t follow the name convention for getters of omitting “get” in the name. Appropriate names should be **btf__nr_types()** (**btf__type_cnt()**?) and **btf__raw_data()**. Further, **btf__get_nr_types()** confusingly returns number of types except VOID (or, when put alternatively, it returns type ID of the last BTF type), which leads to confusing and non-conventional iteration loop with <= instead of natural <:
 
-
-btf__get_nr_types() and btf__get_raw_data() don’t follow the name convention for getters of omitting “get” in the name. Appropriate names should be btf__nr_types() and btf__raw_data(). Further, btf__get_nr_types() confusingly returns number of types except VOID (or, when put alternatively, it returns type ID of the last BTF type), which leads to confusing and non-conventional iteration loop with <= instead of natural <:
-
-
+```c
 for (i = 0; i <= btf__get_nr_types(); i++) { ... }
+```
 
-So for the new btf__nr_types() I propose to fix this and return the number of all types that a user can iterate. Existing “get_” variants can stay as is as discouraged APIS in libbpf_legacy.h, they don’t need much maintenance.
-libbpf_find_kernel_btf() – its name should more correctly be libbpf_load_vmlinux_btf(), so the proposal is to add such a naming variant and discourage the current one. Additionally, libbpf_load_module_btf(const char *module_name) will be added for completeness.
+So for the new `btf__nr_types()` I propose to fix this and return the number of all types that a user can iterate. Existing “get_” variants can stay as is as discouraged APIs in libbpf_legacy.h, they don’t need much maintenance.
 
+  - [#280](https://github.com/libbpf/libbpf/issues/280) **libbpf_find_kernel_btf()** – its name should more correctly be **libbpf_load_vmlinux_btf()**, so the proposal is to add such a naming variant and discourage/deprecate the current one. Additionally, **libbpf_load_module_btf(const char *module_name)** will be added for completeness.
 
-struct btf_dedup_opts should be converted into extensible OPTS struct, similar to those used throughout most of the libbpf APIs. dont_resolve_fwds option will be dropped, it’s never used. dedup_table_size can be dropped as well, it’s only used by selftests to force hash collisions. We can drop that pretty safely. The only known user of btf__dedup() API that accepts btf_dedup_opts is pahole, but it passes NULL for options. So there is little danger of breaking anyone. We can also use symbol versioning to introduce a new variant of btf__dedup(), accepting new-style opts struct. btf_ext argument would be supplied through opts (it rarely is provided).
+  - [#281](https://github.com/libbpf/libbpf/issues/281) **struct btf_dedup_opts** should be converted into extensible OPTS struct, similar to those used throughout most of the libbpf APIs. **dont_resolve_fwds** option will be dropped, it’s never used. **dedup_table_size** can be dropped as well, it’s only used by selftests to force hash collisions. We can drop that pretty safely. The only known user of **btf__dedup()** API that accepts btf_dedup_opts is pahole, but it passes NULL for options. So there is little danger of breaking anyone. We can also use symbol versioning to introduce a new variant of **btf__dedup()**, accepting new-style opts struct. **btf_ext* argument would be supplied through opts (it rarely is provided).
 
+  - [#282](https://github.com/libbpf/libbpf/issues/282) similarly, **struct btf_dump_opts** and **btf_dump__new()** will be converted to OPTS framework and new version of **btf_dump__new()** API will be introduced, looking like this:
 
-similarly, struct btf_dump_opts and btf_dump__new() will be converted to OPTS framework and new version of btf_dump__new() API will be introduced, looking like this:
-
-
+```c
 struct btf_dump *btf_dump__new(cosnt struct btf *btf,
                                btf_dump_printf_fn_t printf_fn, 
-                             const btf_dump_opts *opts);
+                               const btf_dump_opts *opts);
+```
 
-bpf.h low-level APIs
+### bpf.h low-level APIs
+
 Deprecate the whole zoo of bpf_create_map_xattr(), bpf_create_map_node(), bpf_create_map_name(), bpf_create_map(), bpf_create_map_in_map_node(), bpf_create_map_in_map() APIs in favor of a single unified OPTS-based one, with the name matching bpf syscall’s command (BPF_MAP_CREATE):
 int bpf_map_create(enum bpf_map_type map_type map_type,
                const char *map_name,
