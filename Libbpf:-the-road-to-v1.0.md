@@ -140,8 +140,6 @@ So the proposal is to do away with this truncated prefix and settle on obvious �
 
 ### btf.h APIs
 
-> Status: 
-
 Starting from the smaller and simpler set of APIs, let’s look at BTF-related APIs and what we want to do with them.
 
   - [#276](https://github.com/libbpf/libbpf/issues/276) `btf__finalize_data()` will be deprecated. It is used only for internal libbpf needs. Shouldn’t have been exposed, probably. Unlikely anyone is even relying on it.
