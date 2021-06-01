@@ -165,7 +165,7 @@ So for the new `btf__nr_types()` I propose to fix this and return the number of 
 
   - [#281](https://github.com/libbpf/libbpf/issues/281) **struct btf_dedup_opts** should be converted into extensible OPTS struct, similar to those used throughout most of the libbpf APIs. **dont_resolve_fwds** option will be dropped, it’s never used. **dedup_table_size** can be dropped as well, it’s only used by selftests to force hash collisions. We can drop that pretty safely. The only known user of **btf__dedup()** API that accepts btf_dedup_opts is pahole, but it passes NULL for options. So there is little danger of breaking anyone. We can also use symbol versioning to introduce a new variant of **btf__dedup()**, accepting new-style opts struct. **btf_ext* argument would be supplied through opts (it rarely is provided).
 
-  - [#282](https://github.com/libbpf/libbpf/issues/282) similarly, **struct btf_dump_opts** and **btf_dump__new()** will be converted to OPTS framework and new version of **btf_dump__new()** API will be introduced, looking like this:
+  - [#283](https://github.com/libbpf/libbpf/issues/283) similarly, **struct btf_dump_opts** and **btf_dump__new()** will be converted to OPTS framework and new version of **btf_dump__new()** API will be introduced, looking like this:
 
 ```c
 struct btf_dump *btf_dump__new(cosnt struct btf *btf,
@@ -175,36 +175,38 @@ struct btf_dump *btf_dump__new(cosnt struct btf *btf,
 
 ### bpf.h low-level APIs
 
-Deprecate the whole zoo of bpf_create_map_xattr(), bpf_create_map_node(), bpf_create_map_name(), bpf_create_map(), bpf_create_map_in_map_node(), bpf_create_map_in_map() APIs in favor of a single unified OPTS-based one, with the name matching bpf syscall’s command (BPF_MAP_CREATE):
+- [#282](https://github.com/libbpf/libbpf/issues/282) Deprecate the whole zoo of `bpf_create_map_xattr()`, `bpf_create_map_node()`, `bpf_create_map_name()`, `bpf_create_map()`, `bpf_create_map_in_map_node()`, `bpf_create_map_in_map()` APIs in favor of a single unified OPTS-based one, with the name matching bpf syscall’s command (BPF_MAP_CREATE):
+
+```c
 int bpf_map_create(enum bpf_map_type map_type map_type,
-               const char *map_name,
+                   const char *map_name,
                    unsigned int key_size,
-               unsigned int value_size,
-               unsigned int max_entries,
-               const struct bpf_map_create_opts *opts);
-Similarly, deprecate bpf_load_program_xattr(), bpf_load_program(), bpf_verify_program() in favor of a single unified new API:
-int bpf_prog_load(enum bpf_prog_type type,
-              const char *name,
-              const struct bpf_insn *insns,
-              size_t insn_cnt,
-              const char *license,
-              const struct bpf_prog_load_opts *opts);
-bpf_map_lookup_elem() and bpf_map_lookup_elem_flags() would probably stay the same. While it’s a bit inconsistent to have specific _flags variant, both APIs seem to be holding up just fine and it’s not likely they would need to be extended, so to reduce the migration churn, it makes sense to leave them as is. If we ever need to extend them, adding another OPTS-based variant would be a way to go.
+                   unsigned int value_size,
+                   unsigned int max_entries,
+                   const struct bpf_map_create_opts *opts);
+```
 
+- [#284](https://github.com/libbpf/libbpf/issues/284) Similarly, deprecate `bpf_load_program_xattr()`, `bpf_load_program()`, `bpf_verify_program()` in favor of a single unified new API:
 
-Similarly, bpf_prog_detach() and bpf_prog_detach2() are not the most consistent APIs, but given they are sort of deprecated (due to bpf_link-based APIs), probably better to leave them as is for now.
+```c
+int bpf_prog_load(enum bpf_prog_type type, const char *name,
+                  const struct bpf_insn *insns, size_t insn_cnt,
+                  const char *license,
+                  const struct bpf_prog_load_opts *opts);
+```
 
+- `bpf_map_lookup_elem()` and `bpf_map_lookup_elem_flags()` would probably stay the same. While it’s a bit inconsistent to have specific _flags variant, both APIs seem to be holding up just fine and it’s not likely they would need to be extended, so to reduce the migration churn, it makes sense to leave them as is. If we ever need to extend them, adding another OPTS-based variant would be a way to go.
 
-bpf_prog_attach() and bpf_prog_attach_xattr() are probably OK to stay as is, but bpf_prog_attach_xattr()'s naming makes less and less sense with dropping all the xattr APIs. So we’ll converge to the convention used in high-level APIs and use bpf_prog_attach_opts() API name. We’ll end up with non-OPTS bpf_prog_attach() and OPTS-based bpf_prog_attach_opts().
+- Similarly, `bpf_prog_detach()` and `bpf_prog_detach2()` are not the most consistent APIs, but given they are sort of deprecated (due to `bpf_link`-based APIs), probably better to leave them as is for now.
 
+- [#285](https://github.com/libbpf/libbpf/issues/285) `bpf_prog_attach()` and `bpf_prog_attach_xattr()` are probably OK to stay as is, but `bpf_prog_attach_xattr()`'s naming makes less and less sense with dropping all the xattr APIs. So we’ll converge to the convention used in high-level APIs and use `bpf_prog_attach_opts()` API name. We’ll end up with non-OPTS `bpf_prog_attach()` and OPTS-based `bpf_prog_attach_opts()`.
 
-bpf_prog_test_run_xattr() and bpf_prog_test_run() will be deprecated in favor of already existing bpf_prog_test_run_opts().
+- [#286](https://github.com/libbpf/libbpf/issues/286) `bpf_prog_test_run_xattr()` and `bpf_prog_test_run()` will be deprecated in favor of already existing `bpf_prog_test_run_opts()`.
 
+- [#287](https://github.com/libbpf/libbpf/issues/287) `bpf_prog_query()`, `bpf_load_btf()` and `bpf_task_fd_query()` will stay the same. They are rarely used and don’t suffer from constant expansion of API. I can be persuaded otherwise, though.
 
-bpf_prog_query(), bpf_load_btf() and bpf_task_fd_query() will stay the same. They are rarely used and don’t suffer from constant expansion of API. I can be persuaded otherwise, though.
+### libbpf.h high-level APIs
 
-
-libbpf.h high-level APIs
 bpf_object__open(), bpf_object__open_buffer(), bpf_object__open_xattr() – deprecated in favor of bpf_object__open_file() and bpf_object__open_mem().
 
 
