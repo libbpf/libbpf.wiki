@@ -249,7 +249,7 @@ int bpf_prog_load(enum bpf_prog_type type, const char *name,
 
 - [#306](https://github.com/libbpf/libbpf/issues/306) Deprecate `bpf_map__is_offload_neutral()`. It’s most probably broken already. PERF_EVENT_ARRAY isn’t the only map that’s not suitable for hardware offloading. Unlikely anyone is using this and it is a maintenance burden, if we were to make it correct.
 
-- [#307](https://github.com/libbpf/libbpf/issues/307) Discourage bpf_map__get_pin_path() and use consistent naming for getter, bpf_map__pin_path().
+- [#307](https://github.com/libbpf/libbpf/issues/307) Discourage `bpf_map__get_pin_path()` and use consistent naming for getter, `bpf_map__pin_path()`.
 
 - [#308](https://github.com/libbpf/libbpf/issues/308) Deprecate `bpf_prog_load()` and `bpf_prog_load_xattr()` in favor of `bpf_object__open_{mem, file}()` and `bpf_object__load()` combo.
 
@@ -273,7 +273,7 @@ perf_buffer__new_raw(int map_fd, size_t page_cnt,
                      struct perf_event_attr *attr,
                      perf_buffer_event_fn event_cb,
                      const struct struct perf_buffer_raw_opts *opts);
-```c
+```
 
 But it doesn’t seem worthwhile as it doesn’t buy as much. But I’d love to see strong opinions on this.
 
