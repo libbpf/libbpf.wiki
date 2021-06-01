@@ -59,18 +59,28 @@ In summary, the error reporting approach across all APIs (low-level, high-level,
 
 ### xsk.{c,h} is moving into [libxdp](https://github.com/xdp-project/xdp-tools/tree/master)
 
-> Issue: 
+> Status: [issue #270](https://github.com/libbpf/libbpf/issues/270)
 
 AF_XDP parts of libbpf (xsk.h and xsk.c) will be removed from libbpf v1.0 and will become a part of [libxdp](https://github.com/xdp-project/xdp-tools/tree/master). The process is [underway](https://github.com/xdp-project/xdp-tools/pull/92) already. Toke Høiland-Jørgensen and Magnus Karlsson are working on this and should be done well before libbpf 1.0 is released. The intent is to make transition as painless as possible. The rationale of this change is that XSK parts of libbpf are more of a high-level user of libbpf APIs with its own high-level abstractions, rather than a fundamental BPF functionality that libbpf is striving to provide. It also is conceptually very close to XDP in general, so it will benefit users long term to have it be developed as part of libxdp.
 
-Stricter and more uniform BPF program section name (SEC()) handling
+### Stricter and more uniform BPF program section name (SEC()) handling
+
+> Status: [issue #271](https://github.com/libbpf/libbpf/issues/271)
+
 Libbpf is sometimes pretty lax about BPF program section names and usually cares only about a recognizable program type prefix, ignoring everything else. Historically there was one valid case when this was necessary: multiple entry-level BPF programs of the same type (e.g., two programs attaching to the same tracepoint). Since libbpf started supporting multiple BPF programs per same section, there is no more justification for such use.
+
 On the other hand, having stricter and more uniform section name conventions is helpful to make advanced parsing easier. There are tentative plans to allow “pluggable” BPF program section name parsing to allow other libraries to inject their custom parsing logic (e.g., perf event names parsing), so standardization is important. Besides, having less variation in section names is less confusing for new users trying to infer what’s going on from open-source examples.
+
 So the proposal is to:
-Use ‘/’ as a separator consistently. So no more “perf_event_whatever”, only “perf_event/whatever”.
-For section names not having any extra “parameters”, don’t allow anything extra beyond BPF program type. So no more “xdp_my_prog”, only “xdp”. And no “cgroup_skb/ingress/garbage”, only “cgroup_skb/ingress”.
+  1. Use ‘/’ as a separator consistently. So no more “perf_event_whatever”, only “perf_event/whatever”.
+  2. For section names not having any extra “parameters”, don’t allow anything extra beyond BPF program type. So no more “xdp_my_prog”, only “xdp”. And no “cgroup_skb/ingress/garbage”, only “cgroup_skb/ingress”.
+
 During transition period libbpf will still handle such non-conforming section names successfully, but will emit a warning log message at runtime.
-Drop support for legacy BPF map declaration syntax
+
+### Drop support for legacy BPF map declaration syntax
+
+> Status: [issue #]()
+
 Legacy fixed-layout (through struct bpf_map_def) BPF map declaration in BPF code, residing in SEC("maps") will be dropped. Only BTF-defined maps will be supported starting from v1.0.
 So instead of
 struct bpf_map_def SEC("maps") btf_map = {
