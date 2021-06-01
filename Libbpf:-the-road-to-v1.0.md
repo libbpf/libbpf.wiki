@@ -57,9 +57,12 @@ In summary, the error reporting approach across all APIs (low-level, high-level,
   - for int-returning APIs that can fail, actual error is returned directly as -Exxx and errno is set to Exxx;
   - for pointer-returning (constructor) APIs, NULL is returned on error and errno is set to the underlying Exxx.
 
-### xsk.{c,h} is moving into libxdp
+### xsk.{c,h} is moving into [libxdp](https://github.com/xdp-project/xdp-tools/tree/master)
 
-AF_XDP parts of libbpf (xsk.h and xsk.c) will be removed from libbpf v1.0 and will become a part of libxdp. The process is underway already. Toke Høiland-Jørgensen and Magnus Karlsson are working on this and should be done well before libbpf 1.0 is released. The intent is to make transition as painless as possible. The rationale of this change is that XSK parts of libbpf are more of a high-level user of libbpf APIs with its own high-level abstractions, rather than a fundamental BPF functionality that libbpf is striving to provide. It also is conceptually very close to XDP in general, so it will benefit users long term to have it be developed as part of libxdp.
+> Issue: 
+
+AF_XDP parts of libbpf (xsk.h and xsk.c) will be removed from libbpf v1.0 and will become a part of [libxdp](https://github.com/xdp-project/xdp-tools/tree/master). The process is [underway](https://github.com/xdp-project/xdp-tools/pull/92) already. Toke Høiland-Jørgensen and Magnus Karlsson are working on this and should be done well before libbpf 1.0 is released. The intent is to make transition as painless as possible. The rationale of this change is that XSK parts of libbpf are more of a high-level user of libbpf APIs with its own high-level abstractions, rather than a fundamental BPF functionality that libbpf is striving to provide. It also is conceptually very close to XDP in general, so it will benefit users long term to have it be developed as part of libxdp.
+
 Stricter and more uniform BPF program section name (SEC()) handling
 Libbpf is sometimes pretty lax about BPF program section names and usually cares only about a recognizable program type prefix, ignoring everything else. Historically there was one valid case when this was necessary: multiple entry-level BPF programs of the same type (e.g., two programs attaching to the same tracepoint). Since libbpf started supporting multiple BPF programs per same section, there is no more justification for such use.
 On the other hand, having stricter and more uniform section name conventions is helpful to make advanced parsing easier. There are tentative plans to allow “pluggable” BPF program section name parsing to allow other libraries to inject their custom parsing logic (e.g., perf event names parsing), so standardization is important. Besides, having less variation in section names is less confusing for new users trying to infer what’s going on from open-source examples.
