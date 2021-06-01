@@ -79,30 +79,47 @@ During transition period libbpf will still handle such non-conforming section na
 
 ### Drop support for legacy BPF map declaration syntax
 
-> Status: [issue #]()
+> Status: [issue #272](https://github.com/libbpf/libbpf/issues/272)
 
-Legacy fixed-layout (through struct bpf_map_def) BPF map declaration in BPF code, residing in SEC("maps") will be dropped. Only BTF-defined maps will be supported starting from v1.0.
+Legacy fixed-layout (through `struct bpf_map_def`) BPF map declaration in BPF code, residing in SEC("maps") will be dropped. Only BTF-defined maps will be supported starting from v1.0.
+
 So instead of
+
+```c
 struct bpf_map_def SEC("maps") btf_map = {
         .type = BPF_MAP_TYPE_ARRAY,
         .max_entries = 4,
         .key_size = sizeof(int),
         .value_size = sizeof(struct ipv_counts),
 };
+```
+
 only
+
+```c
 struct {
     __uint(type, BPF_MAP_TYPE_ARRAY);
     __uint(max_entries, 4);
     __type(key, int);
     __type(value, struct ipv_counts);
 } btf_map SEC(".maps");
-
+```
 will be supported.
-In the same vein, BPF_ANNOTATE_KV_PAIR(btf_map, int, struct ipv_counts) support will be dropped.
-Pinning path differences
+
+In the same vein, `BPF_ANNOTATE_KV_PAIR(btf_map, int, struct ipv_counts)` support will be dropped.
+
+### Pinning path differences
+
+> Status: [issue #273](https://github.com/libbpf/libbpf/issues/273)
+
 Currently, BPF program pinning path is auto-derived from its section name, not its C function name. With multiple BPF programs per section it’s already broken. Further, given section name has special characters like ‘/’, it requires sanitization, making pin path still different from actual section name. All that just creates a convoluted behavior.
+
 We’ll change this behavior to use BPF program’s C function name for the filename part of the pinning path. This matches behavior for maps and is more in line with multiple BPF programs per section. This is unfortunate potentially breaking change, but it’s almost inevitable to be really usable as a generic mechanism.
-Merging .rodata* and converged .data* + .bss
+
+### Merging .rodata* and converged .data* + .bss
+
+> Status: [issue #274](https://github.com/libbpf/libbpf/issues/274)
+
 .rodata and other read-only sections (e.g., .rodata.str1.1) will be merged by libbpf into a final .rodata map (with accordingly adjusted BTF information). This will get rid of annoying warnings about .rodata.str1.1 and will allow developers to have custom .rodata sections, yet not cause multitude of BPF maps created. With BTF adjusted and BPF skeleton providing nice access to contents of .rodata, there is little downside to such approach.
 Similarly, .data and .data.* will be merged together, just like .rodata.
 Additionally, .bss is a historical legacy quirk of user-space static linkers (“Block Started by Symbol”…) and is quite confusing. Further, it’s annoying when BPF code changes zero initialization of a variable to non-zero value and suddenly one needs to update user-space references from skel->bss->my_var to skel->data->my_var. So to avoid such annoyances, .bss will be merged into .data by libbpf open time (and in BPF skeleton), so all the non-read-only variables will be addressed through consistent skel->data->my_var.
