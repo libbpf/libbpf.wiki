@@ -1,4 +1,4 @@
-# Overview
+## Overview
 
 Libbpf is moving towards v1.0 release. [This document](https://docs.google.com/document/d/1UyjTZuPFWiPFyKk1tV5an11_iaRuec6U-ZESZ54nNTY) contains a list of planned breaking changes and API deprecations planned for v1.0 release. This page contains a short guide-lines on making sure applications using libbpf can migrate smoothly with least amount of effort and no unintended breakage. Most API deprecations and other behavior changes should have a corresponding short section on this page listing the recommended new API(s) and conventions, compared to pre-1.0 API.
 
@@ -85,7 +85,7 @@ if (!obj) {
 
 Note, `libbpf_get_error()` is able to handle both modes and extract correct error code (assuming `libbpf_get_error()` is called right after the API that error out without any other function clobbering `errno`), so feel free to keep using it. But `libbpf_get_error()` is going to be eventually deprecated and removed in libbpf 1.0 release, so eventually you'd need to turn on `LIBBPF_STRICT_CLEAN_PTRS` and switch code to NULL checks and `errno` (if necessary).
 
-# Direct error code returning (`LIBBPF_STRICT_DIRECT_ERRS`)
+## Direct error code returning (`LIBBPF_STRICT_DIRECT_ERRS`)
 
 Pre-v1.0, some low-level libbpf APIs, wrapping `bpf()` syscalls, would return -1 on error and set `errno` with the actual error code returned by kernel. Some APIs might in some situations return the error code directly. So it's a bit of a mess.
 
