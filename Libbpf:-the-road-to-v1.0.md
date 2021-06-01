@@ -121,13 +121,25 @@ We’ll change this behavior to use BPF program’s C function name for the file
 > Status: [issue #274](https://github.com/libbpf/libbpf/issues/274)
 
 .rodata and other read-only sections (e.g., .rodata.str1.1) will be merged by libbpf into a final .rodata map (with accordingly adjusted BTF information). This will get rid of annoying warnings about .rodata.str1.1 and will allow developers to have custom .rodata sections, yet not cause multitude of BPF maps created. With BTF adjusted and BPF skeleton providing nice access to contents of .rodata, there is little downside to such approach.
+
 Similarly, .data and .data.* will be merged together, just like .rodata.
-Additionally, .bss is a historical legacy quirk of user-space static linkers (“Block Started by Symbol”…) and is quite confusing. Further, it’s annoying when BPF code changes zero initialization of a variable to non-zero value and suddenly one needs to update user-space references from skel->bss->my_var to skel->data->my_var. So to avoid such annoyances, .bss will be merged into .data by libbpf open time (and in BPF skeleton), so all the non-read-only variables will be addressed through consistent skel->data->my_var.
-During the transition period, skel->bss and skel->data will be the same pointer. Sometime around or after libbpf 1.0 release bpftool will be updated to stop generating skel->bss completely.
-Drop object name prefix from special map names (.rodata, .data, .kconfig)
+
+Additionally, .bss is a historical legacy quirk of user-space static linkers (“Block Started by Symbol”…) and is quite confusing. Further, it’s annoying when BPF code changes zero initialization of a variable to non-zero value and suddenly one needs to update user-space references from `skel->bss->my_var` to `skel->data->my_var`. So to avoid such annoyances, .bss will be merged into .data by libbpf at open time (and in BPF skeleton), so all the non-read-only variables will be addressed through consistent `skel->data->my_var`.
+
+During the transition period, `skel->bss` and `skel->data` will be the same pointer. Sometime around or after libbpf 1.0 release bpftool will be updated to stop generating skel->bss completely.
+
+### Drop object name prefix from special map names (.rodata, .data, .kconfig)
+
+> Status: [issue #275](https://github.com/libbpf/libbpf/issues/275)
+
 Currently, special internal maps that libbpf creates for things like global and Kconfig variables contain (often truncated) object name along the special name suffix. E.g., “my_ob.rodata”. It has some serious inconveniences in practice. E.g., it’s almost impossible to guess the name of the resulting map (is it “my_ob.rodata” or “my_obje.rodata”, it’s almost never something logical like “my_obj.rodata”). On the other hand, that truncated object name is often insufficient in practice to match map to its BPF application. Further, with bpftool reporting PID of the “owning” process for maps and programs, it becomes quite easy and convenient to map given map to the BPF application, so name doesn’t play a big role in that.
+
 So the proposal is to do away with this truncated prefix and settle on obvious “.rodata”, “.data”, “.kconfig” names. For the transition period, libbpf will be able to handle both conventions. In 1.0 only new-style names will be supported.
-btf.h APIs
+
+### btf.h APIs
+
+> Status: [issue #276](https://github.com/libbpf/libbpf/issues/276)
+
 Starting from the smaller and simpler set of APIs, let’s look at BTF-related APIs and what we want to do with them.
 btf__finalize_data() will be deprecated. It is used only for internal libbpf needs. Shouldn’t have been exposed, probably. Unlikely anyone is even relying on it.
 
