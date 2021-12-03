@@ -203,7 +203,7 @@ int bpf_prog_load(enum bpf_prog_type type, const char *name,
 
 - [#286](https://github.com/libbpf/libbpf/issues/286) `bpf_prog_test_run_xattr()` and `bpf_prog_test_run()` will be deprecated in favor of already existing `bpf_prog_test_run_opts()`.
 
-- [#419](https://github.com/libbpf/libbpf/issues/419) `bpf_load_btf()` has inconsistent naming (similar to `bpf_load_program()` and `bpf_create_map()`), and it doesn't allow to specify log buffer. So deprecate `bpf_load_btf()` in favor of `bpf_btf_load()` with OPTS.
+- [#419](https://github.com/libbpf/libbpf/issues/419) `bpf_load_btf()` has inconsistent naming (similar to `bpf_load_program()` and `bpf_create_map()`), and it doesn't allow to specify log level. So deprecate `bpf_load_btf()` in favor of `bpf_btf_load()` with OPTS.
 
 - `bpf_prog_query()` and `bpf_task_fd_query()` will stay the same. They are rarely used and don’t suffer from constant expansion of API. I can be persuaded otherwise, though.
 
