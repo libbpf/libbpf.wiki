@@ -124,3 +124,13 @@ if (fd < 0) {
   ...
 }
 ```
+
+## BPF program `SEC()` annotation deprecations
+
+Some previously supported BPF program `SEC()` annotations are deprecated. See the table below for alternatives.
+
+| Old SEC() definition  | New SEC() definition |
+| --------------------- | -------------------- |
+| `SEC("xdp_cpumap")`   | `SEC("xdp/cpumap")`  |
+| `SEC("xdp_devmap")`   | `SEC("xdp/devmap")`  |
+| `SEC("classifier")`   | `SEC("tc")`          |
